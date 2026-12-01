@@ -1,0 +1,7 @@
+{
+  "name": "Kalasatama (Helsinki 3D+)",
+  "fictional": false,
+  "attribution": "\u00a9 City of Helsinki \u2014 Helsinki 3D+, CC BY 4.0, https://creativecommons.org/licenses/by/4.0",
+  "source": "Helsinki3D_MESH_Kalasatama_2017_OBJ",
+  "generator": "tools/hel_city.py"
+}

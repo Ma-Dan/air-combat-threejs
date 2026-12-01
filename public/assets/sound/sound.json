@@ -1,0 +1,74 @@
+{
+ "MISSION_CLEAR": {
+  "files": [
+   "MISSION_CLEAR.0.wav"
+  ],
+  "loopStart": null,
+  "loopEnd": null,
+  "type": "2d"
+ },
+ "HUD_WEP_CHANGE_NORMAL": {
+  "files": [
+   "HUD_WEP_CHANGE_NORMAL.0.wav"
+  ],
+  "loopStart": 5120,
+  "loopEnd": 7357,
+  "type": "2d"
+ },
+ "MISSION_FAILED": {
+  "files": [
+   "MISSION_FAILED.0.wav"
+  ],
+  "loopStart": null,
+  "loopEnd": null,
+  "type": "2d"
+ },
+ "MISL_HIT": {
+  "files": [
+   "MISL_HIT.6.wav"
+  ],
+  "loopStart": null,
+  "loopEnd": null,
+  "type": "3d"
+ },
+ "PLAYER_CRASH_AIRPLANE": {
+  "files": [
+   "PLAYER_CRASH_AIRPLANE.0.wav"
+  ],
+  "loopStart": null,
+  "loopEnd": null,
+  "type": "3d"
+ },
+ "SHOT_MSL": {
+  "files": [
+   "SHOT_MSL.0.wav"
+  ],
+  "loopStart": null,
+  "loopEnd": null,
+  "type": "3d"
+ },
+ "ms11b_EXPLO_AIR": {
+  "files": [
+   "ms11b_EXPLO_AIR.2.wav"
+  ],
+  "loopStart": 17408,
+  "loopEnd": 25038,
+  "type": "3d"
+ },
+ "JET_REAR_AB": {
+  "files": [
+   "JET_REAR_AB.0.wav"
+  ],
+  "loopStart": null,
+  "loopEnd": null,
+  "type": "3d"
+ },
+ "NOZZLE_OPEN_SLOW": {
+  "files": [
+   "NOZZLE_OPEN_SLOW.1.wav"
+  ],
+  "loopStart": 5120,
+  "loopEnd": 128490,
+  "type": "3d"
+ }
+}

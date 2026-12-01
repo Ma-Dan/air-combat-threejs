@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Air Combat — three.js</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    #app { width: 100%; height: 100%; }
+    .boot-error { position: absolute; left: 8px; top: 8px; color: #f66;
+                  font: 13px monospace; white-space: pre-wrap; max-width: 60%; }
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      font: 14px/1.4 "SF Mono", Menlo, Consolas, monospace;
+      color: #7fff9f; text-shadow: 0 0 4px rgba(0, 255, 100, 0.4);
+    }
+    #hud-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="hud"></div>
+  <canvas id="hud-canvas"></canvas>
+  <div id="start-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.6);
+       display:flex;align-items:center;justify-content:center;flex-direction:column;
+       color:#7fff9f;font:28px 'SF Mono',Menlo,monospace;letter-spacing:2px;
+       text-align:center;cursor:pointer;z-index:10">
+    <div>PRESS ANY KEY TO START</div>
+    <div style="font-size:16px;margin-top:12px;color:#9fcfae">按任意键开始（同时启用声音）</div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

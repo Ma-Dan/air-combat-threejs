@@ -1,0 +1,6 @@
+Kalasatama (Helsinki 3D+) map for open-horizon-web
+Source mesh: Helsinki 3D+ / Helsinki3D_MESH_Kalasatama_2017_OBJ
+© City of Helsinki — Helsinki 3D+, CC BY 4.0
+https://creativecommons.org/licenses/by/4.0
+Converted by tools/hel_city.py (LOD L16 tiles).
+No game (open-horizon) data is used or shipped in this map.

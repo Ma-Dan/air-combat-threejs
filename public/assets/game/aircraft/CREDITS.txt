@@ -1,0 +1,3 @@
+typhoon.glb   — Eurofighter Typhoon DA2 ZH588, by "mgg8" (Sketchfab), CC0 1.0
+f15a.glb      — F-15A Eagle USAF 76-0020 (Duxford), by "mgg8" (Sketchfab), CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/

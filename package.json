@@ -1,0 +1,20 @@
+{
+  "name": "open-horizon-web",
+  "version": "0.1.0",
+  "description": "Open Horizon — web port (three.js): F22, Paris (ms30), first mission",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "obj2gltf": "^3.2.0",
+    "three": "^0.182.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  }
+}
