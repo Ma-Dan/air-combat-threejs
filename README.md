@@ -29,6 +29,11 @@ browser autoplay policy).
 | ESC ×2 | abort |
 | `[` `]` / `-` `=` | master / music volume |
 
+Gamepad (Xbox/PS, Bluetooth or USB — standard mapping): left stick
+pitch/roll, **RT/LT** analog throttle/brake, **LB/RB** rudder,
+**B** missile, **A** gun, **X** weapon switch, **Y** cycle target,
+**Start** pause, **Select** abort.
+
 ## References
 
 Reference code:

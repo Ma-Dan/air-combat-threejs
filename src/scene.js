@@ -19,6 +19,7 @@ const MODEL_FIXES = {
 const UNIT_VISUALS = {
   f15c: 'f15a',
   f15m: 'f15a',
+  f14d: 'typhoon', //allies: no clean F-14 model — use the player's Typhoon
 };
 
 //Remove deployed landing gear from a museum scan: the gear (wheels, struts,

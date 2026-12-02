@@ -127,6 +127,10 @@ async function beginGame() {
   if (gameStarted || !mission) return;
   gameStarted = true;
   startOverlay.style.display = 'none';
+  //a gamepad button press is not a DOM event — explicitly try resuming the
+  //audio context here too (Chrome counts gamepad input as user activation;
+  //if it doesn't, the first later key/click still resumes it)
+  audio.setPaused(false);
   try {
     await mission.start();
     console.log(`mission: "${mission.data.name}" — ${mission.enemyTotal} enemies spawned, ${mission.units.filter(u => u.team === 'ally').length} allies`);
@@ -137,26 +141,29 @@ async function beginGame() {
 addEventListener('keydown', beginGame);
 addEventListener('pointerdown', beginGame);
 
+//start gate: gamepad buttons/deflections also count — gamepads emit no DOM
+//events, so poll while the overlay is up (stops once started)
+function startGatePoll() {
+  if (gameStarted) return;
+  requestAnimationFrame(startGatePoll);
+  if (!navigator.getGamepads) return;
+  for (const pad of navigator.getGamepads()) {
+    if (!pad) continue;
+    for (const b of pad.buttons) if (b && b.pressed) { beginGame(); return; }
+    for (const a of pad.axes) if (Math.abs(a) > 0.5) { beginGame(); return; }
+  }
+}
+startGatePoll();
+
 //mission keys: fire missile (Space), pause (P), restart (R), abort (ESC ×2)
 //weapon change (Q — HUD_WEP_CHANGE, plane.cpp:823)
 
-onKey('Space', () => {
-  if (!gameStarted) return;
-  if (mission && mission.state === 'progress' && !paused) mission.weapons.fireMissile();
-});
-onKey('KeyQ', () => audio.playCue('HUD_WEP_CHANGE_NORMAL')); //distinct from the lock tone (user picks WEP_CHANGE.0 for lock)
-onKey('KeyP', () => {
-  if (!mission || mission.state !== 'progress') return;
-  paused = !paused;
-  hud.setPaused(paused);
-  audio.setPaused(paused); //silence while paused (context suspend/resume)
-});
+onKey('Space', fireMissileAction);
+onKey('KeyQ', weaponSwitchAction);
+onKey('KeyE', cycleTargetAction); //manual target cycle (gamepad Y)
+onKey('KeyP', pauseAction);
 onKey('KeyR', () => { if (mission) restartMission(); });
-onKey('Escape', () => {
-  if (!mission) return;
-  if (escConfirm) restartMission();
-  else { escConfirm = true; hud.setEscConfirm(true); }
-});
+onKey('Escape', escAction);
 
 function restartMission() {
   escConfirm = false;
@@ -182,8 +189,33 @@ function applyControls(dtMs) {
   plane.controls.rot.z = inp.roll;
   plane.controls.throttle = inp.throttle;
   plane.controls.brake = inp.brake;
-  //mgun trigger (Ctrl/Shift)
+  //mgun trigger (Ctrl/Shift or gamepad A)
   mission.weapons.updateGunTrigger(dtMs, inp.trigger && !paused && mission.state === 'progress');
+}
+
+function weaponSwitchAction() {
+  audio.playCue('HUD_WEP_CHANGE_NORMAL');
+}
+function cycleTargetAction() {
+  if (!gameStarted || !mission || mission.state !== 'progress' || paused) return;
+  mission.weapons.cycleTarget(mission.enemies);
+}
+
+//shared by keyboard handlers and gamepad edges
+function fireMissileAction() {
+  if (!gameStarted) return;
+  if (mission && mission.state === 'progress' && !paused) mission.weapons.fireMissile();
+}
+function pauseAction() {
+  if (!mission || mission.state !== 'progress') return;
+  paused = !paused;
+  hud.setPaused(paused);
+  audio.setPaused(paused); //silence while paused (context suspend/resume)
+}
+function escAction() {
+  if (!mission) return;
+  if (escConfirm) restartMission();
+  else { escConfirm = true; hud.setEscConfirm(true); }
 }
 
 //main loop: 120Hz fixed substeps, render every RAF ---------------------------
@@ -198,6 +230,19 @@ renderer.setAnimationLoop(() => {
   let frameDt = Math.min(now - last, 100); //cap dt (tab switch etc.)
   last = now;
   if (paused) frameDt = 0;
+
+  //gamepad one-shot actions are polled EVERY frame, outside the substep
+  //loop — while paused the substeps are frozen and in-loop polling would
+  //never see the Start edge again (could not unpause)
+  {
+    const pad = inputState();
+    if (pad.padPause) pauseAction();
+    if (pad.padAbort) escAction();
+    if (pad.padMissile) fireMissileAction();
+    if (pad.padWeapon) weaponSwitchAction();
+    if (pad.padTarget) cycleTargetAction();
+  }
+
   acc += frameDt;
 
   let steps = 0;

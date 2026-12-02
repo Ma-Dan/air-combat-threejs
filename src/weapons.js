@@ -199,6 +199,27 @@ export class WeaponSystem {
 
   //--- lock + missiles ----------------------------------------------------------
 
+  //manual target cycle (gamepad Y / keyboard E): move the lock to the next
+  //enemy within 3x lock range, ordered by distance; the lock restarts its
+  //acquisition on the new target
+  cycleTarget(enemies) {
+    const p = this.player;
+    if (!p) return false;
+    const inRange = [];
+    for (const u of enemies) {
+      if (u.dead) continue;
+      if (u.pos.distanceTo(p.pos) > MISSILE_PARAMS.lockRange * 3) continue;
+      inRange.push(u);
+    }
+    if (inRange.length < 2) return false;
+    inRange.sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos));
+    const idx = inRange.indexOf(this.lock.target);
+    this.lock.target = inRange[(idx + 1) % inRange.length];
+    this.lock.progress = 0;
+    this.lock.locked = false;
+    return true;
+  }
+
   updateLock(dtMs, enemies) {
     const p = this.player;
     if (!p) return;
