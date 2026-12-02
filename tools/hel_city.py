@@ -205,9 +205,108 @@ def flat_normals(pos):
 
 # ---------------------------------------------------------------- build
 
-SLIVER_MIN_DEG = 2.0   #photogrammetric vegetation noise = sliver triangles
-                       #(two verts ~1 m apart + one tens of m up: min angle
-                       #near 0 — the "polygons connected to one point" look)
+SLIVER_MIN_DEG = 0.0   #DISABLED: flat walls triangulate as long thin
+                       #slivers too — filtering them by min-angle damaged
+                       #facades (user-reported wall bulges/holes). Vegetation
+                       #spikes stay (data-inherent noise)
+
+def planarize_walls(pos):
+    """Project near-vertical coplanar triangle clusters onto their fitted
+    plane — flattens photogrammetrically warped facades. Clusters are grown
+    by ADJACENCY (triangles sharing an edge with normal deviation < 25 deg,
+    union-find) — per-triangle normals jitter too much for direct plane
+    hashing. Shared corner positions (roofline edges) move as one, keeping
+    the mesh watertight. Returns (pos, groups, rms_before, rms_after)."""
+    rows = len(pos)
+    n = rows // 3
+    if n < 32:
+        return pos, 0, 0.0, 0.0
+    #unique position ids: soup rows that copy one source vertex share values
+    uq, inv = np.unique(pos, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    t = pos.reshape(n, 3, 3).astype(np.float64)
+    e1 = t[:, 1] - t[:, 0]
+    e2 = t[:, 2] - t[:, 0]
+    nrm = np.cross(e1, e2)
+    ln = np.linalg.norm(nrm, axis=1)
+    ok = ln > 1e-9
+    nrm[ok] /= ln[ok, None]
+
+    #--- union-find over triangles: share an edge AND normals within 25 deg --
+    parent = list(range(n))
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+    #edges: (vertex-id pair -> triangle list); union triangles sharing it
+    tri_of = {}
+    vids = inv.reshape(n, 3)
+    for ti in range(n):
+        if not ok[ti]:
+            continue
+        a, b, c = vids[ti]
+        for u_, v_ in ((a, b), (b, c), (c, a)):
+            k = (u_, v_) if u_ < v_ else (v_, u_)
+            tri_of.setdefault(k, []).append(ti)
+    COS25 = 0.906
+    for k, ts in tri_of.items():
+        if len(ts) < 2:
+            continue
+        for x in range(1, len(ts)):
+            a, b = ts[0], ts[x]
+            if float(nrm[a] @ nrm[b]) > COS25:
+                union(a, b)
+
+    #--- collect components ---
+    comp = {}
+    for ti in range(n):
+        if not ok[ti]:
+            continue
+        comp.setdefault(find(ti), []).append(ti)
+
+    out = pos.astype(np.float64).copy()
+    upd = np.full_like(uq, np.nan)
+    groups = 0
+    rms_b = 0.0
+    for tris in comp.values():
+        if len(tris) < 40:
+            continue
+        tri_idx = np.array(tris)
+        #wall check: mean normal near-vertical
+        mn_n = nrm[tri_idx].mean(axis=0)
+        mn_n /= max(np.linalg.norm(mn_n), 1e-9)
+        if abs(mn_n[1]) > 0.35:
+            continue
+        ridx = (tri_idx[:, None] * 3 + np.arange(3)).ravel()
+        uids = np.unique(inv[ridx])
+        pts = uq[uids]
+        #least-squares plane
+        mn = pts.mean(axis=0)
+        _, _, vt = np.linalg.svd(pts - mn)
+        pn = vt[2]
+        if abs(pn[1]) > 0.35:
+            continue
+        if pn[0] < 0 or (pn[0] == 0 and pn[2] < 0):
+            pn = -pn
+        pd = float(pn @ mn)
+        res = pts @ pn - pd
+        if res.std() > 0.45 or abs(res.mean()) > 0.45:
+            continue
+        rms_b += float(np.sqrt((res ** 2).mean()))
+        upd[uids] = pts - np.outer(res, pn)
+        groups += 1
+    if groups:
+        moved = ~np.isnan(upd[:, 0])
+        sel = moved[inv]
+        out[sel] = upd[inv[sel]]
+        rms_b /= groups
+    return out.astype(np.float32), groups, rms_b, 0.0
+
 
 def drop_slivers(pos, uv):
     """Filter degenerate sliver triangles from a triangle SOUP
@@ -256,6 +355,8 @@ def cmd_build():
     glb = GlbBuilder()
     tris_total = 0
     sliver_total = [0]
+    planar_total = [0]
+    rms_sum = [0.0, 0.0]
     for (p, i, j, verts, uvs, tex_tris, gray_tris) in parsed:
         prims = []
         # textured part -> soup with per-corner flat normals
@@ -276,6 +377,15 @@ def cmd_build():
             #drop photogrammetric slivers (vegetation noise spikes)
             soup, uv, ndrop = drop_slivers(soup, uv)
             sliver_total[0] += ndrop
+            #planarize facades: cluster near-vertical triangles by (azimuth
+            #bin, plane offset bin) — a REAL wall lands in one tight cluster;
+            #photogrammetric noise (+-10-20 cm warp) then gets projected onto
+            #the cluster's least-squares plane. Shared corner positions
+            #(roofline edges) move as one, keeping the mesh watertight.
+            soup, nplan, rms_before, rms_after = planarize_walls(soup)
+            planar_total[0] += nplan
+            rms_sum[0] += rms_before
+            rms_sum[1] += rms_after
             nrm = flat_normals(soup)
             idx = np.arange(len(soup), dtype=np.uint32)
             jpg = tile_texture(p)
@@ -320,6 +430,8 @@ def cmd_build():
     glb.save(raw)
     glb_selfcheck(raw)
     log("sliver triangles dropped (photogrammetric noise): %d" % sliver_total[0])
+    log("walls planarized: %d groups, mean residual %.3f m → 0" %
+        (planar_total[0], rms_sum[0] / max(planar_total[0], 1)))
     log("objects_raw.glb: %.1fM tris, %.1f MB [%.0fs]"
         % (tris_total / 1e6, os.path.getsize(raw) / 1e6, time.time() - t0))
 

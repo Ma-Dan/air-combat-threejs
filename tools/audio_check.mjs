@@ -138,7 +138,8 @@ async function main() {
   const ok = s1 && s1.ready && s1.buffers >= 8 && s1.ctxState === 'suspended' && s5 >= 9 &&
     s2 && s2.ctxState === 'running' && s3 && s3.shotMsl >= 1 &&
     s4 && s4.okEngine && s4.okGun && errors.length === 0;
-  console.log(ok ? 'AUDIO CHECK PASSED' : 'AUDIO CHECK FAILED');
+  console.log(ok ? 'AUDIO CHECK PASSED' : 'AUDIO CHECK FAILED',
+    JSON.stringify({s1: !!s1 && s1.ready && s1.buffers >= 8 && s1.ctxState, s5, s2: s2 && s2.ctxState, s3: s3 && s3.shotMsl, s4: s4 && s4.okEngine && s4.okGun, errors: errors.length}));
   ws.close();
   proc.kill('SIGKILL');
   process.exit(ok ? 0 : 1);
