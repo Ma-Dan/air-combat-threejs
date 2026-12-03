@@ -218,9 +218,12 @@ function buildSky(scene) {
   sun.renderOrder = -90;
   scene.add(sun);
 
-  const sunLight = new THREE.DirectionalLight(0xfff2e0, 2.5);
+  const sunLight = new THREE.DirectionalLight(0xfff2e0, 3.0);
   scene.add(sunLight);
-  scene.add(new THREE.AmbientLight(0x8899aa, 0.7));
+  //lower ambient (was 0.7 — killed tree crown lit/shade contrast = 'cotton')
+  //+ hemisphere fill: sky blue from above, warm ground bounce from below
+  scene.add(new THREE.AmbientLight(0x8899aa, 0.25));
+  scene.add(new THREE.HemisphereLight(0x7a9ac8, 0x8a9a7a, 0.35));
   scene.fog = new THREE.Fog(0xa8c4e0, 5000, 28000);
   return { sky, sun, sunLight };
 }
