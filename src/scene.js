@@ -461,6 +461,31 @@ export class SceneManager {
     this.mapName = mapName;
     this.renderer = renderer; //for texture anisotropy capabilities
     this.scene = new THREE.Scene();
+
+    //ENVIRONMENT MAP — without this, all PBR metallic/glass materials look
+    //dark (nothing to reflect). We generate a sky gradient PMREM. This
+    //single change makes glass and metal materials properly reflective.
+    {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      //simple sky gradient: blue top → warm horizon → green ground
+      const canvas = document.createElement('canvas');
+      canvas.width = 64; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 64);
+      grad.addColorStop(0, '#7a9ac8');     //zenith: softer blue
+      grad.addColorStop(0.45, '#c8d4e0');  //horizon: neutral bright
+      grad.addColorStop(0.55, '#a0a898');  //ground: neutral warm
+      grad.addColorStop(1, '#606858');     //nadir: dark neutral
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      const envTex = new THREE.CanvasTexture(canvas);
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      envTex.colorSpace = THREE.SRGBColorSpace;
+      this.scene.environment = pmrem.fromEquirectangular(envTex).texture;
+      envTex.dispose();
+      pmrem.dispose();
+    }
+
     this.loader = new GLTFLoader();
     this.aircraft = null;
     this.terrain = null;
